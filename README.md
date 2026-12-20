@@ -10,11 +10,11 @@ A Flask and MySQL course project that models how customers, booking agents, and 
 | --- | --- | --- |
 | Customer | Search by airport or city and date, book a flight, and review reservations | Track spending by month |
 | Booking agent | Book on behalf of customers and review flights | Compare top customers by ticket count and commission |
-| Airline staff | View passenger lists, create flights, and update flight status according to permissions | Review monthly sales, delays, top agents, and popular destinations |
+| Airline staff | View passenger lists, create flights, and update flight status according to permissions | Review monthly sales, recorded flight statuses, top agents, and popular destinations |
 
 ## How a booking works
 
-1. The app checks whether the customer already has a ticket for the flight.
+1. The app locks the flight and checks whether the customer already has a ticket for the flight.
 2. It compares the number of tickets sold with the assigned airplane’s seat capacity.
 3. If both checks pass, it creates a ticket and records the purchase.
 
@@ -34,19 +34,15 @@ Agent reports calculate commission as 10% of the flight price.
 
 ## Running locally
 
-This database course project uses Python, Flask, Jinja templates, and MySQL. The current repository layout requires a few local adjustments before the first run.
-
-### 1. Install the Python dependencies
-
-From the repository root, preferably in a virtual environment, run
+Use Python 3.11+ and MySQL 8 with InnoDB. From the project root, install the dependencies in a virtual environment.
 
 ```bash
-python -m pip install Flask mysql-connector-python Werkzeug python-dateutil
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-### 2. Create the database
-
-With a local MySQL server running, open the MySQL client from the repository root and run
+For a **new database**, run these commands in the MySQL client from the project root.
 
 ```sql
 CREATE DATABASE air_ticket_reservation_system;
@@ -54,12 +50,23 @@ USE air_ticket_reservation_system;
 SOURCE air_ticket_reservation_create_tabels.sql
 ```
 
-The schema mixes table name capitalization, including `Airline` and `airline`. On case-sensitive MySQL installations, use consistent table names in the schema and application queries before importing. The schema creates empty tables, so add sample data to try flight search and reporting.
+The tables start empty. To try a booking, add an airline, cities, airports, an airplane and an upcoming flight, then register a customer at [localhost:5000](http://localhost:5000) after starting Flask.
 
-### 3. Prepare Flask and start the app
+Set your local MySQL credentials in the shell. For example, in Bash run
 
-- Add `import os` at the top of `airticket.py` so Flask can read the `SECRET_KEY` environment variable.
-- Create a `templates/` directory beside `airticket.py` and move the root-level HTML files into it.
-- Configure the `mysql.connector.connect(...)` block in your local copy for your MySQL account. Keep credentials out of version control.
+```bash
+export DB_USER=your_mysql_user
+read -rs -p 'MySQL password: ' DB_PASSWORD
+export DB_PASSWORD
+python airticket.py
+```
 
-Run `python airticket.py` and open [localhost:5000](http://localhost:5000). The app starts in debug mode for local development.
+- Optional settings include `DB_HOST` (default `localhost`) and `DB_NAME` (default `air_ticket_reservation_system`).
+- Set `STAFF_KEY` and `AGENT_KEY` to private registration codes to enable those roles. New staff receive operator permissions. The first administrator needs an admin entry in `staff_permission`.
+- Set `SECRET_KEY` to keep sessions across restarts. By default Flask uses a fresh random key each run. Keep credentials outside Git.
+
+**Existing installations** should back up the database before upgrading. Use lowercase table names, widen the password columns in `customer`, `airline_staff`, and `booking_agent` to `VARCHAR(255) NOT NULL`, and enable `AUTO_INCREMENT` on `ticket.ticket_id`. MySQL may require dropping and recreating the referencing purchases foreign key during this change.
+
+## Tests
+
+Run `python -m unittest -v` from the project root. The tests use simulated MySQL connections and require no database credentials.
